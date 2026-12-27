@@ -1,0 +1,7 @@
+oracleJdk-27/
+target/
+node_modules/
+dist/
+.env
+.env.*
+*.log

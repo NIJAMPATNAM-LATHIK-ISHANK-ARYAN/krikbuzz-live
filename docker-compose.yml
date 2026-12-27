@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: krikbuzz-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: krikbuzz
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: krikbuzz123
+    ports:
+      - "5432:5432"
+    volumes:
+      - krikbuzz_data:/var/lib/postgresql/data
+
+volumes:
+  krikbuzz_data:
