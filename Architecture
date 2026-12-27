@@ -1,0 +1,138 @@
+# Krikbuzz Live – Architecture
+
+## Overview
+
+Krikbuzz Live is built with a React frontend and a Java Spring Boot backend. The frontend handles what users see and interact with, while the backend takes care of the application logic, database operations and APIs.
+
+The two parts communicate through REST APIs. For live cricket updates, I used WebSockets so that the frontend can receive new information without constantly requesting it from the server.
+
+PostgreSQL is used to store the application data, and Google's Gemini API is connected to provide the AI match assistant.
+
+## How the Application Is Connected
+
+The basic flow of the application looks like this:
+
+```mermaid id="wmp23s"
+flowchart TD
+    A[User] --> B[React Frontend]
+    B -->|REST API Requests| C[Spring Boot Backend]
+    B <-->|WebSocket Updates| C
+    C --> D[Controllers]
+    D --> E[Services]
+    E --> F[Repositories]
+    F --> G[(PostgreSQL Database)]
+    E --> H[Gemini API]
+    E --> I[Match Simulator]
+```
+
+## Frontend
+
+The frontend is built using React, Vite, JavaScript and CSS.
+
+It is responsible for displaying the match information and handling user actions. Whenever a user opens a match, the frontend requests the required information from the backend.
+
+For live scoring, it also establishes a WebSocket connection and listens for new ball updates.
+
+The main parts of the frontend include the match dashboard, scoreboard, ball feed, predictions, leaderboard, fan chat and AI assistant.
+
+## Backend
+
+The backend is developed using Java 24 and Spring Boot.
+
+I have kept the code organised into different packages so that each part has its own responsibility.
+
+- **Controller:** Receives requests from the frontend and sends responses.
+- **Service:** Contains the main application logic, such as scoring and prediction calculations.
+- **Entity:** Defines the data models used by the application.
+- **Repository:** Handles communication with the PostgreSQL database.
+- **Security:** Manages authentication, JWT validation and access permissions.
+- **WebSocket:** Handles real-time communication between the backend and frontend.
+- **Config:** Contains application configuration such as security and CORS settings.
+
+This separation makes it easier to work on individual features without putting all the logic into one place.
+
+## Database
+
+I used PostgreSQL for storing the application data, with Neon as the hosted database provider.
+
+The main entities in the project are User, Match, Ball, Prediction and ChatMessage.
+
+A user can make predictions and send chat messages. A match can have multiple deliveries, predictions and chat messages associated with it.
+
+The relationships between these entities help keep the match information and user activity organised.
+
+## Live Scoring and WebSockets
+
+One of the main parts of this project is the live scoring functionality.
+
+Instead of making repeated API requests just to check whether the score has changed, the frontend connects to the backend using WebSockets.
+
+The flow is straightforward:
+
+1. The frontend connects to the WebSocket endpoint for a selected match.
+2. The backend keeps track of the latest ball sequence number.
+3. When a new delivery is processed, the scoring logic updates the match information.
+4. The backend sends the update to connected clients.
+5. The frontend receives it and updates the scoreboard and ball feed.
+
+Sequence numbers are also used to help retrieve missed updates when a client reconnects.
+
+## Match Simulation
+
+I added a scheduled match simulator in the backend to generate match activity automatically.
+
+It processes deliveries through the scoring logic, allowing the application to demonstrate score changes and ball-by-ball updates without requiring someone to enter every delivery manually.
+
+## Prediction System
+
+The prediction feature allows users to guess the total runs scored in an over.
+
+There are three available ranges: 0–5, 6–10 and 11 or more runs.
+
+Once the over is completed, the prediction is compared with the actual result. An exact prediction earns 10 points, an adjacent prediction earns 3 points, and other predictions earn no points.
+
+Each user is allowed one prediction for a particular match, innings and over.
+
+The leaderboard uses these points to display user rankings.
+
+## Authentication and Security
+
+I used Spring Security and JWT for handling user authentication.
+
+Users can register and log in. After successful login, the backend provides a JWT that is used when accessing protected APIs.
+
+There are two roles in the application: FAN and ADMIN.
+
+FAN users can access fan-related features, while ADMIN users have additional permissions for administrative operations such as creating matches.
+
+Public and protected endpoints are configured through Spring Security.
+
+## AI Match Assistant
+
+The AI assistant is connected to Google's Gemini API.
+
+When a user submits a question, the backend collects relevant match information and recent ball details and sends them to Gemini as context.
+
+Gemini generates a response, which the backend returns to the frontend.
+
+The idea is to make the assistant useful for questions about the current match rather than just providing generic cricket information.
+
+## Deployment
+
+The application uses separate hosting services for its different parts.
+
+The frontend is intended to run on Vercel, the Spring Boot backend on Render, and the PostgreSQL database on Neon.
+
+The Gemini API is used as an external service. Database credentials, JWT secrets and API keys are configured through environment variables rather than being stored in the source code.
+
+## Overall Request Flow
+
+For normal operations, the frontend sends a request to the backend, the controller passes it to the relevant service, and the service uses the repository when database access is needed.
+
+For live scoring, WebSockets handle updates. For AI questions, the backend communicates with Gemini. This keeps the main application logic in the backend while the frontend focuses on displaying information and handling user interactions.
+
+## Final Note
+
+This is the architecture I followed while building Krikbuzz Live. I wanted to keep the frontend, backend, database and external services separate, while making sure they work together as one application.
+
+The project is still being tested and improved, so the architecture may change as more features are added.
